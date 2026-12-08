@@ -3,11 +3,12 @@
 const $=id=>document.getElementById(id), stage=$('stage'), cv=$('scene'), poster=$('poster'), cfg=window.SKULL;
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2], cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]], sub=(a,b)=>a.map((v,i)=>v-b[i]), mul=(a,s)=>a.map(v=>v*s), add=(a,b)=>a.map((v,i)=>v+b[i]), unit=a=>mul(a,1/Math.max(1e-8,Math.hypot(...a))), clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const rotate=(v,a,t)=>add(add(mul(v,Math.cos(t)),mul(cross(a,v),Math.sin(t))),mul(a,dot(a,v)*(1-Math.cos(t))));
-let gl, ext, buf, prog, model, order, depth, rows, yaw=0, pitch=0, zoom=1, frame=0, mode='loading', ix=0, slide=0;
+const DEFAULT_ZOOM=1.32, FAR_ZOOM=3.6, NEAR_ZOOM=.56;
+let gl, ext, buf, prog, model, order, depth, rows, yaw=0, pitch=0, zoom=DEFAULT_ZOOM, frame=0, mode='loading', ix=0, slide=0;
 const views=cfg.views;
 const root=sub(cfg.eye,cfg.center), up=unit(cfg.up);
 function fallback(){
-  mode='fallback'; cv.hidden=true; poster.hidden=false; $('mode').textContent='多角度预览';
+  mode='fallback'; cv.hidden=true; poster.hidden=false; applyZoom(); $('mode').textContent='多角度预览';
   $('hint').textContent='左右滑动 · 切换角度';
   show(0);
 }
@@ -51,6 +52,7 @@ function parse(ab){
  }
  return {out,n};
 }
+function applyZoom(){if(mode==='fallback'){poster.style.transform='scale('+clamp(1.08/zoom,.35,2)+')';}else{update();}}
 function update(){if(mode==='3d'&&!frame)frame=requestAnimationFrame(draw);}
 function draw(){
  frame=0;
@@ -59,7 +61,7 @@ function draw(){
  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;gl.viewport(0,0,W,H);}
  const orbit=rotate(root,up,yaw), aside=unit(cross(orbit,up)), eye=add(cfg.center,mul(rotate(orbit,aside,pitch),zoom));
  const F=unit(sub(cfg.center,eye)), right=unit(cross(F,up)), down=unit(cross(F,right));
- const dat=model.out,n=model.n,f=Math.min(H/(2*Math.tan(cfg.verticalFov*Math.PI/360)),W*1.37);
+ const dat=model.out,n=model.n,f=Math.min(H*.9/(2*Math.tan(cfg.verticalFov*Math.PI/360)),W*.98);
  const ex=eye[0],ey=eye[1],ez=eye[2];
  for(let j=0;j<n;j++){const o=j*22;depth[j]=(dat[o]-ex)*F[0]+(dat[o+1]-ey)*F[1]+(dat[o+2]-ez)*F[2];}
  order.sort((a,b)=>depth[b]-depth[a]);
@@ -89,7 +91,7 @@ function draw(){
 }
 function step(s){if(mode==='fallback')show(ix+s);else{yaw+=s*.25;update();}}
 $('turn-left').onclick=()=>step(-1);$('turn-right').onclick=()=>step(1);
-$('reset').onclick=()=>{yaw=pitch=0;zoom=1; if(mode==='fallback')show(0);update();};
+$('reset').onclick=()=>{yaw=pitch=0;zoom=DEFAULT_ZOOM; if(mode==='fallback')show(0);applyZoom();};
 document.addEventListener('keydown',e=>{if(!stage.contains(document.activeElement))return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(e.key==='ArrowLeft'?-1:1);}});
 function move(dx,dy){
  if(mode==='fallback'){slide+=dx;if(Math.abs(slide)>=38){show(ix+(slide<0?1:-1));slide=0;}return;}
@@ -98,16 +100,17 @@ function move(dx,dy){
 const pointers=new Map();let pinch=0;
 if(window.PointerEvent){
  stage.addEventListener('pointerdown',e=>{stage.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);slide=0;pinch=0;});
- stage.addEventListener('pointermove',e=>{const prev=pointers.get(e.pointerId);if(!prev)return;const cur=[e.clientX,e.clientY];pointers.set(e.pointerId,cur);if(pointers.size===2&&mode==='3d'){const q=[...pointers.values()], l=Math.hypot(q[0][0]-q[1][0],q[0][1]-q[1][1]);if(pinch&&l>4){zoom=clamp(zoom*pinch/l,.68,1.8);update();}pinch=l;}else if(pointers.size===1)move(cur[0]-prev[0],cur[1]-prev[1]);});
+ stage.addEventListener('pointermove',e=>{const prev=pointers.get(e.pointerId);if(!prev)return;const cur=[e.clientX,e.clientY];pointers.set(e.pointerId,cur);if(pointers.size===2){const q=[...pointers.values()], l=Math.hypot(q[0][0]-q[1][0],q[0][1]-q[1][1]);if(pinch&&l>4){zoom=clamp(zoom*pinch/l,NEAR_ZOOM,FAR_ZOOM);applyZoom();}pinch=l;}else if(pointers.size===1)move(cur[0]-prev[0],cur[1]-prev[1]);});
  for(const x of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(x,e=>{pointers.delete(e.pointerId);pinch=0;});
 }else{
  let previous=null;
  stage.addEventListener('touchstart',e=>{let t=e.touches[0];previous=[t.clientX,t.clientY];slide=0;pinch=0;},{passive:true});
- stage.addEventListener('touchmove',e=>{if(!previous)return;e.preventDefault();const t=e.touches[0];if(e.touches.length===2&&mode==='3d'){const s=e.touches[1],l=Math.hypot(t.clientX-s.clientX,t.clientY-s.clientY);if(pinch&&l>4){zoom=clamp(zoom*pinch/l,.68,1.8);update();}pinch=l;}else{pinch=0;move(t.clientX-previous[0],t.clientY-previous[1]);}previous=[t.clientX,t.clientY];},{passive:false});
+ stage.addEventListener('touchmove',e=>{if(!previous)return;e.preventDefault();const t=e.touches[0];if(e.touches.length===2){const s=e.touches[1],l=Math.hypot(t.clientX-s.clientX,t.clientY-s.clientY);if(pinch&&l>4){zoom=clamp(zoom*pinch/l,NEAR_ZOOM,FAR_ZOOM);applyZoom();}pinch=l;}else{pinch=0;move(t.clientX-previous[0],t.clientY-previous[1]);}previous=[t.clientX,t.clientY];},{passive:false});
  for(const x of ['touchend','touchcancel'])stage.addEventListener(x,()=>{previous=null;pinch=0;});
 }
-stage.addEventListener('wheel',e=>{if(mode!=='3d')return;e.preventDefault();zoom=clamp(zoom*Math.exp(e.deltaY*.001),.68,1.8);update();},{passive:false});
+stage.addEventListener('wheel',e=>{if(mode==='loading')return;e.preventDefault();zoom=clamp(zoom*Math.exp(e.deltaY*.001),NEAR_ZOOM,FAR_ZOOM);applyZoom();},{passive:false});
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback();});
+stage.addEventListener('dblclick',()=>reset.click());
 window.addEventListener('resize',update);
 if(new URLSearchParams(location.search).has('lite')){fallback();return;}
 let timer=setTimeout(()=>{if(mode==='loading')fallback();},8000);
