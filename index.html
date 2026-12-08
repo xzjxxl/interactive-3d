@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="description" content="用三段手机视频重建的纸质头骨。拖动换角度，看看纸边和周围的柔光。"><meta name="theme-color" content="#121414">
+<title>互动 3D</title>
+<style>
+:root{color-scheme:dark;--ink:#f4efdf;--sub:#bcb7a9;--line:#4b4940}*{box-sizing:border-box}
+body{margin:0;background:#131515;color:var(--ink);font:16px/1.5 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+main{width:min(100%,940px);margin:auto;padding:max(18px,env(safe-area-inset-top)) clamp(14px,4vw,34px) max(14px,env(safe-area-inset-bottom))}
+header{display:flex;align-items:end;justify-content:space-between;gap:10px;margin:0 0 10px}
+h1{font:700 clamp(30px,6vw,54px)/1.12 "Songti SC","Noto Serif CJK SC",Georgia,serif;letter-spacing:.07em;margin:.1em 0 .15em}
+.kicker{color:#e1c999;font-size:14px;letter-spacing:.15em}#status{color:var(--sub);font-size:14px;margin:0 0 5px}
+#stage{position:relative;width:100%;height:clamp(340px,68dvh,720px);min-height:340px;background:#212321 url(view-clip1_0001.jpg) center/contain no-repeat;border-radius:18px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;outline-offset:2px;border:1px solid #383932}
+#stage canvas,#stage img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain;pointer-events:none}#stage img{background:#212321}#stage canvas{cursor:grab}#stage:active canvas{cursor:grabbing}#stage [hidden]{display:none}
+.controls{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px}.hint{color:var(--sub);font-size:14px}.buttons{display:flex;gap:8px}button{color:var(--ink);background:#242623;border:1px solid var(--line);border-radius:999px;padding:8px 13px;min-height:40px;font:inherit;font-size:14px}button:active{background:#414039}button:focus-visible{outline:2px solid #e1c999}footer{color:#a9a596;font-size:14px;margin-top:10px}noscript{display:block;padding:12px}.badge{font-size:14px;letter-spacing:.05em;color:#e5d0a9;border:1px solid #615946;border-radius:999px;padding:4px 10px;white-space:nowrap}
+@media(max-height:650px){header{margin-top:0}#stage{height:62vh;min-height:250px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style></head>
+<body><main><header><div><div class="kicker">手机实拍 · 互动展品</div></div><div class="badge" id="mode">3D 预览</div></header>
+<div id="stage" tabindex="0" aria-label="交互式纸质头骨。拖动或使用方向键旋转。"><img id="poster" src="view-clip1_0001.jpg" alt="纸质头骨的侧面重建预览"><canvas id="scene" hidden aria-label="高斯泼溅渲染"></canvas><noscript>此预览需要启用 JavaScript。上方为模型的侧面。</noscript></div>
+<div class="controls"><span class="hint" id="hint">一指拖动旋转 · 双指缩放</span><div class="buttons"><button id="turn-left" aria-label="向左旋转">向左</button><button id="reset">回到初始</button><button id="turn-right" aria-label="向右旋转">向右</button></div></div>
+<footer id="status" role="status" aria-live="polite">正在加载原版模型…</footer>
+</main><script src="camera.js"></script><script src="viewer.js"></script></body></html>
+
